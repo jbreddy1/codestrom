@@ -3,7 +3,7 @@ const { supabaseAdmin } = require('../utils/supabase');
 // Create new event
 const createEvent = async (req, res, next) => {
   try {
-    const { title, description, date, venue, capacity, club_id } = req.body;
+    const { title, description, date, venue, capacity, club_id, is_paid, price } = req.body;
 
     // Check if user is club_lead or admin
     if (!['club_lead', 'admin'].includes(req.user.role)) {
@@ -46,7 +46,9 @@ const createEvent = async (req, res, next) => {
         venue,
         capacity,
         club_id,
-        status: 'pending'
+        status: 'pending',
+        is_paid: is_paid ?? false,
+        price: price ?? 0
       }])
       .select(`
         *,
@@ -80,8 +82,7 @@ const getEvents = async (req, res, next) => {
       .select(`
         *,
         club:clubs(id, name, lead:users!lead_id(id, name)),
-        registrations(count),
-        _count:registrations(count)
+        registrations(id)
       `);
 
     // Apply filters
@@ -108,7 +109,7 @@ const getEvents = async (req, res, next) => {
       data: {
         events: events.map(event => ({
           ...event,
-          registration_count: event.registrations.length
+          registration_count: event.registrations?.length ?? 0
         }))
       }
     });

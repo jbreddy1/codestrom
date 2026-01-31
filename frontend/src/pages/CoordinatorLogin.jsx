@@ -1,18 +1,36 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { HiMail, HiLockClosed, HiArrowRight, HiUserGroup } from 'react-icons/hi';
+import { useAuth } from '../contexts/AuthContext';
 import GlassCard from '../components/GlassCard';
 import './Login.css';
 
 function CoordinatorLogin() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
   const navigate = useNavigate();
+  const { login } = useAuth();
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Mock authentication - navigate to coordinator dashboard
-    navigate('/coordinator/dashboard');
+    setLoading(true);
+    setError('');
+    try {
+      const user = await login(email, password);
+      if (user.role === 'admin') {
+        navigate('/coordinator/dashboard');
+      } else if (user.role === 'club_lead') {
+        navigate('/coordinator/dashboard');
+      } else {
+        setError('This login is for coordinators only. Use Student login.');
+      }
+    } catch (err) {
+      setError(err.message || 'Login failed');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -100,9 +118,9 @@ function CoordinatorLogin() {
             </div>
 
             {/* Submit Button */}
-            <button type="submit" className="login-submit-btn">
-              <span>Sign in</span>
-              <HiArrowRight size={20} />
+            <button type="submit" className="login-submit-btn" disabled={loading}>
+              <span>{loading ? 'Signing in...' : 'Sign in'}</span>
+              {!loading && <HiArrowRight size={20} />}
             </button>
 
             {/* Note about no signup */}

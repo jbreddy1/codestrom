@@ -18,7 +18,12 @@ import Discussions from './pages/student/Discussions';
 import Profile from './pages/student/Profile';
 import EventDetail from './pages/student/EventDetail';
 import PastEventDetail from './pages/student/PastEventDetail';
-import CoordinatorDashboard from './pages/CoordinatorDashboard';
+import CoordinatorDashboardLayout from './layouts/CoordinatorDashboardLayout';
+import CoordinatorClubs from './pages/coordinator/CoordinatorClubs';
+import CoordinatorEvents from './pages/coordinator/CoordinatorEvents';
+import CoordinatorEventRegistrations from './pages/coordinator/CoordinatorEventRegistrations';
+import CoordinatorEventRegistrationsDetail from './pages/coordinator/CoordinatorEventRegistrationsDetail';
+import CoordinatorProfile from './pages/coordinator/CoordinatorProfile';
 import './App.css';
 
 function App() {
@@ -67,9 +72,16 @@ function App() {
         
         <Route path="/coordinator/dashboard" element={
           <ProtectedRoute requiredRole="club_lead">
-            <CoordinatorDashboard />
+            <CoordinatorDashboardLayout />
           </ProtectedRoute>
-        } />
+        }>
+          <Route index element={<Navigate to="/coordinator/dashboard/clubs" replace />} />
+          <Route path="clubs" element={<CoordinatorClubs />} />
+          <Route path="events" element={<CoordinatorEvents />} />
+          <Route path="registrations" element={<CoordinatorEventRegistrations />} />
+          <Route path="events/:id/registrations" element={<CoordinatorEventRegistrationsDetail />} />
+          <Route path="profile" element={<CoordinatorProfile />} />
+        </Route>
       </Routes>
     </Router>
   );

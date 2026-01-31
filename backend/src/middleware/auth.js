@@ -29,10 +29,10 @@ const authenticateToken = async (req, res, next) => {
         });
       }
 
-      // Get user details from our users table
+      // Get user details from our users table (exclude password_hash)
       const { data: userData, error: userError } = await supabaseAdmin
         .from('users')
-        .select('*')
+        .select('id, name, email, role, created_at, updated_at')
         .eq('id', userId)
         .single();
 

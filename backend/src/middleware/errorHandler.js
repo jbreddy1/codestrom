@@ -8,7 +8,7 @@ const errorHandler = (err, req, res, next) => {
     message: 'Internal server error'
   };
 
-  // Supabase errors
+  // Supabase / Postgres errors
   if (err.code) {
     switch (err.code) {
       case '23505': // Unique violation
@@ -20,8 +20,11 @@ const errorHandler = (err, req, res, next) => {
       case '23514': // Check violation
         error.message = 'Invalid data provided';
         return res.status(400).json(error);
+      case '42P01': // Undefined table
+        error.message = 'Database table missing. Run database/schema.sql in Supabase SQL Editor.';
+        return res.status(500).json(error);
       default:
-        error.message = 'Database error';
+        error.message = err.message || 'Database error';
         return res.status(500).json(error);
     }
   }

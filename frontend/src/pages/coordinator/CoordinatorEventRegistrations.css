@@ -1,0 +1,46 @@
+.coordinator-registrations-page {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.coordinator-reg-events-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1.25rem;
+}
+
+.coordinator-reg-event-card {
+  padding: 1.25rem;
+}
+
+.coordinator-reg-event-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.coordinator-reg-event-header h3 {
+  font-size: 1.1rem;
+  color: var(--text-primary);
+  margin: 0;
+}
+
+.coordinator-reg-event-meta {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.75rem;
+}
+
+.coordinator-reg-event-stats {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin-bottom: 1rem;
+}
+
+.view-reg-btn {
+  width: 100%;
+  justify-content: center;
+}

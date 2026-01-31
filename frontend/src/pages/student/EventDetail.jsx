@@ -1,28 +1,88 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { 
-  HiCalendar, 
-  HiClock, 
-  HiLocationMarker, 
-  HiUserGroup, 
-  HiTag,
+import {
+  HiCalendar,
+  HiClock,
+  HiLocationMarker,
+  HiUserGroup,
   HiArrowLeft,
-  HiCheckCircle
+  HiCheckCircle,
+  HiCurrencyDollar
 } from 'react-icons/hi';
-import { events, eventFees, clubs } from '../../data/mockData';
+import { useAuth } from '../../contexts/AuthContext';
+import { eventsAPI, registrationsAPI } from '../../services/api';
 import GlassCard from '../../components/GlassCard';
 import './EventDetail.css';
 
 function EventDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const event = events.find(e => e.id === parseInt(id));
-  const club = event ? clubs.find(c => c.id === event.clubId) : null;
-  const fee = event ? (eventFees[event.id] || { amount: 0, currency: 'INR' }) : { amount: 0, currency: 'INR' };
-  
+  const { user } = useAuth();
+  const [event, setEvent] = useState(null);
+  const [loading, setLoading] = useState(true);
   const [isRegistered, setIsRegistered] = useState(false);
-  const [showPayment, setShowPayment] = useState(false);
-  const [paymentStep, setPaymentStep] = useState('details'); // 'details', 'payment', 'success'
+  const [actionLoading, setActionLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const fetchEvent = async () => {
+      try {
+        setLoading(true);
+        const res = await eventsAPI.getById(id);
+        const ev = res.data.data.event;
+        setEvent(ev);
+        const myReg = (ev.registrations || []).find(r => r.user?.id === user?.id);
+        setIsRegistered(myReg?.status === 'registered');
+      } catch (err) {
+        setEvent(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+    if (id && user) fetchEvent();
+  }, [id, user?.id]);
+
+  const handleRegister = async () => {
+    if (!event || isRegistered) return;
+    setActionLoading(true);
+    setError('');
+    try {
+      await registrationsAPI.register(event.id);
+      setIsRegistered(true);
+      const res = await eventsAPI.getById(id);
+      setEvent(res.data.data.event);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Registration failed');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleCancel = async () => {
+    if (!event || !isRegistered) return;
+    setActionLoading(true);
+    setError('');
+    try {
+      await registrationsAPI.cancel(event.id);
+      setIsRegistered(false);
+      const res = await eventsAPI.getById(id);
+      setEvent(res.data.data.event);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Cancel failed');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="event-detail-page">
+        <div className="flex items-center justify-center h-64">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600" />
+        </div>
+      </div>
+    );
+  }
 
   if (!event) {
     return (
@@ -35,30 +95,13 @@ function EventDetail() {
     );
   }
 
-  const handleRegister = () => {
-    if (fee && fee.amount > 0) {
-      setShowPayment(true);
-      setPaymentStep('payment');
-    } else {
-      setIsRegistered(true);
-      setPaymentStep('success');
-    }
-  };
-
-  const RAZORPAY_PAYMENT_LINK = 'https://razorpay.me/@golivignesh';
-
-  const handlePayWithRazorpay = () => {
-    window.open(RAZORPAY_PAYMENT_LINK, '_blank', 'noopener,noreferrer');
-  };
-
-  const handlePaymentComplete = () => {
-    setIsRegistered(true);
-    setPaymentStep('success');
-    setShowPayment(false);
-  };
-
+  const registrationCount = event.registration_count ?? event.registrations?.length ?? 0;
+  const capacity = event.capacity ?? 0;
+  const availableSpots = capacity - registrationCount;
   const isEventPast = new Date(event.date) < new Date();
-  const isEventFull = event.registered >= event.capacity;
+  const isEventFull = availableSpots <= 0;
+  const isPaid = event.is_paid && (event.price ?? 0) > 0;
+  const price = event.price ?? 0;
 
   return (
     <div className="event-detail-page">
@@ -71,11 +114,15 @@ function EventDetail() {
         <div className="event-main">
           <div className="event-header">
             <div className="event-club-info">
-              <span className="club-badge">{event.club}</span>
-              <span className="event-type">{event.type}</span>
+              <span className="club-badge">{event.club?.name || 'Club'}</span>
+              {isPaid ? (
+                <span className="event-type paid-badge"><HiCurrencyDollar size={14} /> Paid · ${price}</span>
+              ) : (
+                <span className="event-type">Free</span>
+              )}
             </div>
             <h1 className="event-title">{event.title}</h1>
-            <p className="event-description">{event.description}</p>
+            <p className="event-description">{event.description || 'No description'}</p>
           </div>
 
           <GlassCard className="event-details-card">
@@ -86,11 +133,11 @@ function EventDetail() {
                 <div>
                   <div className="detail-label">Date</div>
                   <div className="detail-value">
-                    {new Date(event.date).toLocaleDateString('en-US', { 
-                      weekday: 'long', 
-                      month: 'long', 
-                      day: 'numeric', 
-                      year: 'numeric' 
+                    {new Date(event.date).toLocaleDateString('en-US', {
+                      weekday: 'long',
+                      month: 'long',
+                      day: 'numeric',
+                      year: 'numeric'
                     })}
                   </div>
                 </div>
@@ -99,14 +146,16 @@ function EventDetail() {
                 <HiClock className="detail-icon" />
                 <div>
                   <div className="detail-label">Time</div>
-                  <div className="detail-value">{event.time}</div>
+                  <div className="detail-value">
+                    {new Date(event.date).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
+                  </div>
                 </div>
               </div>
               <div className="detail-item">
                 <HiLocationMarker className="detail-icon" />
                 <div>
-                  <div className="detail-label">Location</div>
-                  <div className="detail-value">{event.location}</div>
+                  <div className="detail-label">Venue</div>
+                  <div className="detail-value">{event.venue}</div>
                 </div>
               </div>
               <div className="detail-item">
@@ -114,114 +163,48 @@ function EventDetail() {
                 <div>
                   <div className="detail-label">Capacity</div>
                   <div className="detail-value">
-                    {event.registered} / {event.capacity} registered
+                    {registrationCount} / {capacity} registered
                   </div>
                 </div>
               </div>
             </div>
           </GlassCard>
-
-          {event.requirements && event.requirements.length > 0 && (
-            <GlassCard className="requirements-card">
-              <h3>Requirements</h3>
-              <ul className="requirements-list">
-                {event.requirements.map((req, index) => (
-                  <li key={index}>{req}</li>
-                ))}
-              </ul>
-            </GlassCard>
-          )}
-
-          {event.tags && event.tags.length > 0 && (
-            <GlassCard className="tags-card">
-              <h3>Tags</h3>
-              <div className="tags-list">
-                {event.tags.map((tag, index) => (
-                  <span key={index} className="tag-item">
-                    <HiTag className="tag-icon" />
-                    {tag}
-                  </span>
-                ))}
-              </div>
-            </GlassCard>
-          )}
-
-          {event.prize && (
-            <GlassCard className="prize-card">
-              <h3>Prize</h3>
-              <div className="prize-amount">{event.prize}</div>
-            </GlassCard>
-          )}
         </div>
 
         <div className="event-sidebar">
           <GlassCard className="registration-card">
-            {paymentStep === 'success' ? (
+            {isRegistered ? (
               <div className="success-state">
                 <HiCheckCircle className="success-icon" />
-                <h3>Registration Successful!</h3>
-                <p>You have successfully registered for this event.</p>
-                <button 
+                <h3>You're Registered</h3>
+                <p>You have registered for this event.</p>
+                <button
                   className="view-registrations-btn"
                   onClick={() => navigate('/student/dashboard/registrations')}
                 >
                   View My Registrations
                 </button>
-              </div>
-            ) : showPayment && paymentStep === 'payment' ? (
-              <div className="payment-section payment-section-beautified">
-                <div className="razorpay-header">
-                  <div className="razorpay-logo">
-                    <span className="razorpay-text">Razorpay</span>
-                  </div>
-                  <span className="payment-secure">Secure payment</span>
-                </div>
-                <h3>Pay event fee</h3>
-                <div className="payment-details">
-                  <div className="payment-row">
-                    <span>Event</span>
-                    <span className="event-name-payment">{event.title}</span>
-                  </div>
-                  <div className="payment-row">
-                    <span>Amount</span>
-                    <span>₹{fee ? fee.amount : 0}</span>
-                  </div>
-                  <div className="payment-row total">
-                    <span>Total</span>
-                    <span className="total-amount">₹{fee ? fee.amount : 0}</span>
-                  </div>
-                </div>
-                <p className="payment-instruction">
-                  You will be redirected to Razorpay to complete the payment of <strong>₹{fee ? fee.amount : 0}</strong>.
-                </p>
-                <button className="pay-btn razorpay-pay-btn" onClick={handlePayWithRazorpay}>
-                  <span>Pay ₹{fee ? fee.amount : 0}</span>
-                  <span className="pay-btn-sub">via Razorpay</span>
-                </button>
-                <p className="payment-confirm-label">Already paid?</p>
-                <button className="confirm-paid-btn" onClick={handlePaymentComplete}>
-                  Confirm payment completed
-                </button>
-                <button 
-                  className="cancel-payment-btn"
-                  onClick={() => {
-                    setShowPayment(false);
-                    setPaymentStep('details');
-                  }}
-                >
-                  Cancel
-                </button>
+                {!isEventPast && (
+                  <button
+                    className="cancel-reg-btn"
+                    onClick={handleCancel}
+                    disabled={actionLoading}
+                  >
+                    {actionLoading ? 'Cancelling...' : 'Cancel registration'}
+                  </button>
+                )}
               </div>
             ) : (
               <>
                 <h3>Registration</h3>
-                {fee && fee.amount > 0 && (
+                {error && <div className="event-detail-error">{error}</div>}
+                {isPaid && (
                   <div className="fee-info">
-                    <span className="fee-label">Registration Fee:</span>
-                    <span className="fee-amount">₹{fee.amount}</span>
+                    <span className="fee-label">Fee:</span>
+                    <span className="fee-amount">${price}</span>
                   </div>
                 )}
-                {fee && fee.amount === 0 && (
+                {!isPaid && (
                   <div className="fee-info free">
                     <span>Free Event</span>
                   </div>
@@ -229,43 +212,40 @@ function EventDetail() {
                 <div className="registration-status">
                   <div className="status-item">
                     <span>Registered:</span>
-                    <span>{event.registered}</span>
+                    <span>{registrationCount}</span>
                   </div>
                   <div className="status-item">
                     <span>Available:</span>
-                    <span>{event.capacity - event.registered}</span>
+                    <span>{availableSpots}</span>
                   </div>
                 </div>
                 {isEventPast ? (
-                  <button className="register-btn" disabled>
-                    Event Ended
-                  </button>
+                  <button className="register-btn" disabled>Event Ended</button>
                 ) : isEventFull ? (
-                  <button className="register-btn" disabled>
-                    Event Full
-                  </button>
+                  <button className="register-btn" disabled>Event Full</button>
                 ) : (
-                  <button className="register-btn primary" onClick={handleRegister}>
-                    {fee && fee.amount > 0 ? `Register & Pay ₹${fee.amount}` : 'Register Now'}
+                  <button
+                    className="register-btn primary"
+                    onClick={handleRegister}
+                    disabled={actionLoading}
+                  >
+                    {actionLoading ? 'Registering...' : (isPaid ? `Register · $${price}` : 'Register Now')}
                   </button>
                 )}
-                <p className="deadline-text">
-                  Registration deadline: {new Date(event.deadline).toLocaleDateString()}
-                </p>
               </>
             )}
           </GlassCard>
 
-          {club && (
+          {event.club && (
             <GlassCard className="club-info-card">
               <h3>Organized by</h3>
               <div className="club-details">
-                <div className="club-logo-large">{club.logo}</div>
-                <div className="club-name">{club.name}</div>
-                <p className="club-description">{club.description}</p>
-                <button 
+                <div className="club-logo-large">{event.club.name?.charAt(0) || '?'}</div>
+                <div className="club-name">{event.club.name}</div>
+                <p className="club-description">{event.club.description || ''}</p>
+                <button
                   className="view-club-btn"
-                  onClick={() => navigate(`/student/dashboard/clubs/${club.id}`)}
+                  onClick={() => navigate(`/student/dashboard/clubs/${event.club.id}`)}
                 >
                   View Club
                 </button>

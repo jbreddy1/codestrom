@@ -23,8 +23,11 @@ const ProtectedRoute = ({ children, requiredRole }) => {
     return children;
   }
 
-  // Check specific role requirements
-  if (requiredRole && user.role !== requiredRole) {
+  // Check specific role requirements (allow club_lead or admin for coordinator routes)
+  if (requiredRole === 'club_lead' && user.role !== 'club_lead' && user.role !== 'admin') {
+    return <Navigate to="/student/dashboard" replace />;
+  }
+  if (requiredRole && requiredRole !== 'club_lead' && user.role !== requiredRole) {
     return <Navigate to="/student/dashboard" replace />;
   }
 

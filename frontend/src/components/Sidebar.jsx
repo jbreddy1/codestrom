@@ -1,8 +1,8 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { 
-  HiHome, 
-  HiUserGroup, 
-  HiClipboardList, 
+import {
+  HiHome,
+  HiUserGroup,
+  HiClipboardList,
   HiChatAlt2,
   HiUser,
   HiCalendar,
@@ -10,10 +10,12 @@ import {
   HiMenu,
   HiX
 } from 'react-icons/hi';
+import { useAuth } from '../contexts/AuthContext';
 import './Sidebar.css';
 
 function Sidebar({ isOpen, onToggle }) {
   const navigate = useNavigate();
+  const { logout } = useAuth();
 
   const menuItems = [
     { path: '/student/dashboard/feed', icon: HiHome, label: 'Feed' },
@@ -25,8 +27,8 @@ function Sidebar({ isOpen, onToggle }) {
   ];
 
   const handleLogout = () => {
-    // Mock logout - clear any stored data and redirect
     if (window.confirm('Are you sure you want to logout?')) {
+      logout();
       navigate('/login');
     }
   };

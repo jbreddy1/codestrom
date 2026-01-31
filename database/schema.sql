@@ -5,6 +5,7 @@ CREATE TABLE users (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     name VARCHAR(255) NOT NULL,
     email VARCHAR(255) UNIQUE NOT NULL,
+    password_hash TEXT,
     role VARCHAR(20) CHECK (role IN ('student', 'club_lead', 'admin')) NOT NULL DEFAULT 'student',
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
@@ -30,6 +31,8 @@ CREATE TABLE events (
     capacity INTEGER NOT NULL CHECK (capacity > 0),
     club_id UUID REFERENCES clubs(id) ON DELETE CASCADE,
     status VARCHAR(20) CHECK (status IN ('pending', 'approved', 'rejected')) NOT NULL DEFAULT 'pending',
+    is_paid BOOLEAN NOT NULL DEFAULT FALSE,
+    price DECIMAL(10, 2) DEFAULT 0,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
     updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 );

@@ -26,7 +26,9 @@ const eventSchema = Joi.object({
   date: Joi.date().iso().greater('now').required(),
   venue: Joi.string().min(2).max(255).required(),
   capacity: Joi.number().integer().min(1).required(),
-  club_id: Joi.string().uuid().required()
+  club_id: Joi.string().uuid().required(),
+  is_paid: Joi.boolean().optional().default(false),
+  price: Joi.number().min(0).optional().default(0)
 });
 
 const eventUpdateSchema = Joi.object({
@@ -34,7 +36,9 @@ const eventUpdateSchema = Joi.object({
   description: Joi.string().max(1000).optional(),
   date: Joi.date().iso().greater('now').optional(),
   venue: Joi.string().min(2).max(255).optional(),
-  capacity: Joi.number().integer().min(1).optional()
+  capacity: Joi.number().integer().min(1).optional(),
+  is_paid: Joi.boolean().optional(),
+  price: Joi.number().min(0).optional()
 });
 
 // Validation middleware

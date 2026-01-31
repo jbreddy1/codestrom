@@ -1,0 +1,50 @@
+.coordinator-profile-page {
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.coordinator-profile-page h1 {
+  font-size: 1.75rem;
+  color: var(--text-primary);
+  margin-bottom: 1.5rem;
+}
+
+.coordinator-profile-card {
+  padding: 2rem;
+  text-align: center;
+}
+
+.coordinator-profile-avatar {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: var(--glass-border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 auto 1rem;
+}
+
+.coordinator-profile-card h2 {
+  font-size: 1.25rem;
+  color: var(--text-primary);
+  margin-bottom: 1rem;
+}
+
+.coordinator-profile-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.coordinator-profile-details span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
